@@ -101,9 +101,10 @@ regime periods, and standardized anomaly coloring.
 food habits indicators (e.g. \link{food_habits_dominant_prey_timeseries},
 \link{food_habits_prey_predation}, or the output of \code{\link[=estimate_mean_diet]{estimate_mean_diet()}}).
 Bars are split by prey (or by predator for predator contributions), the
-eight largest shown and the rest grouped as "Other", with one panel per
-predator (or prey). Subset strata or NAFO divisions to a single value
-with \code{\link[=ea.subset]{ea.subset()}} first.
+eight largest shown and the rest grouped as "Other" (set the number
+with \code{top_n}, passed in \code{...}), with one panel per predator (or prey).
+Subset strata or NAFO divisions to a single value with \code{\link[=ea.subset]{ea.subset()}}
+first.
 }
 }
 \examples{

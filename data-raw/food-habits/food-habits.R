@@ -78,7 +78,7 @@ prey_groups <- NULL
 # Add/remove fields based on desired output granularity.
 mean_diet_group_vars <- c("year", "strat", "pred_code")
 dominant_prey_group_vars <- c("year", "pred_code")
-prey_predation_group_vars <- c("year", "nafo_zone", "prey_code")
+prey_predation_group_vars <- c("year", "nafo_division", "prey_code")
 sampling_group_vars <- c("year", "pred_code")
 
 # Predator length classes (cm) used by the mean diet estimates.
@@ -102,9 +102,16 @@ dominant_prey_min_occurrence <- NULL
 prey_predation_top_n_predators <- NULL
 prey_predation_min_contribution <- NULL
 
+# Data source of the indicators: the stomach table mixes several sampling
+# programs (datasource GS: ecosystem (RV) survey; SS, SCS, ILS, GPS, LPM, HS:
+# other programs, mostly without survey strata). The indicators use the RV
+# survey only, so that all of them describe the same stomachs.
+indicator_datasources <- "GS"
+
 # Metadata shared by the ea_data objects.
 food_habits_region <- "Maritimes"
-food_habits_location <- "Ecosystem (RV) surveys, NAFO Divisions 4VWX and 5YZ"
+food_habits_location <- "DFO Maritimes stomach sampling (RV survey and other programs), NAFO Divisions 3 to 5"
+indicator_location <- "Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"
 # Short form, as for the other marea datasets; full reference in the help pages.
 food_habits_citation <- "Cook and Bundy 2010"
 
@@ -129,21 +136,25 @@ food_habits_stomach <- ea_data(
   source_citation = food_habits_citation
 )
 
+# Stomachs used by the indicators: RV survey only.
+food_habits_rv <- ea.subset(food_habits_stomach, "datasource", indicator_datasources)
+food_habits_rv@meta$location_descriptor <- indicator_location
+
 # Sampling effort, all predators.
 food_habits_sampling <- ea_data(
-  data = fh_sampling(food_habits_stomach@data, group_vars = sampling_group_vars),
-  value_col = c("n_stomachs", "n_empty", "prop_empty", "n_with_usable_prey"),
+  data = fh_sampling(food_habits_rv@data, group_vars = sampling_group_vars),
+  value_col = c("n_stomachs", "n_empty", "prop_empty", "n_with_usable_prey", "n_unweighed"),
   data_type = "Food habits sampling effort",
   region = food_habits_region,
-  location_descriptor = food_habits_location,
+  location_descriptor = indicator_location,
   units = "count or proportion",
   source_citation = food_habits_citation
 )
 
 # Single processed table for the diet products:
-# - priority predators only
+# - RV survey stomachs of the priority predators only
 # - optional prey/predator grouping
-food_habits_processed <- ea.subset(food_habits_stomach, "pred_code", priority_predator_codes)
+food_habits_processed <- ea.subset(food_habits_rv, "pred_code", priority_predator_codes)
 food_habits_processed@data <- food_habits_processed@data |>
   fh_group_codes(prey_groups, code_var = "prey_code", label_var = "prey_common") |>
   fh_group_codes(predator_groups, code_var = "pred_code", label_var = "pred_common")

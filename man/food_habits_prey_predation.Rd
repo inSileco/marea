@@ -9,7 +9,7 @@ An \code{ea_data} object with:
 \describe{
 \item{data}{A tibble with one row per predator within each year, NAFO division and prey, and columns:
 \describe{
-\item{year, nafo_zone}{Year and NAFO division}
+\item{year, nafo_division}{Year and NAFO division}
 \item{prey_code, prey_common}{Prey code and name}
 \item{pred_code, pred_common}{Predator code and name}
 \item{prey_weight_total_value}{Weight of the prey found in the predator's stomachs (g)}
@@ -23,7 +23,8 @@ An \code{ea_data} object with:
 \item{data_type}{"Predator contribution to prey consumption"}
 \item{species}{The predators}
 \item{units}{"g or proportion"}
-\item{region, location_descriptor, source_citation}{As in \link{food_habits_stomach}}
+\item{region, source_citation}{As in \link{food_habits_stomach}}
+\item{location_descriptor}{"Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"}
 }
 }
 }
@@ -38,7 +39,8 @@ food_habits_prey_predation
 Each priority predator's share of the focal prey weight found in the
 sampled stomachs (Atlantic herring, northern shrimp \emph{Pandalus borealis},
 green sea urchin, sea urchins), by year and NAFO division, estimated with
-\code{\link[=estimate_predator_contribution]{estimate_predator_contribution()}} from \link{food_habits_stomach}.
+\code{\link[=estimate_predator_contribution]{estimate_predator_contribution()}} from the ecosystem (RV) survey records
+of \link{food_habits_stomach} (\code{datasource} \code{"GS"}).
 }
 \details{
 Read the shares with two limits in mind:

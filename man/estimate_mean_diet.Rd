@@ -36,7 +36,8 @@ see Details.}
 \item{retain_strata, retain_length_bins}{Logical; keep survey strata or
 predator length classes separate in the output instead of combining them.}
 
-\item{top_n}{Optional; keep the \code{top_n} prey of each group.}
+\item{top_n}{Optional; keep the prey ranked \code{top_n} or better in each
+group (ties share a rank).}
 
 \item{min_diet_prop, min_occurrence_prop}{Optional; keep prey whose mean
 diet proportion or occurrence is at least this value.}
@@ -87,16 +88,21 @@ length class or stratum area. Such weights are not supplied for the
 \code{"usable_predators"} (default) keeps predators with at least one usable
 prey record after exclusions, which gives the diet of feeding predators;
 \code{"all_sampled_predators"} also counts empty stomachs and stomachs with only
-excluded prey, which gives lower means.
+excluded prey, which gives lower means. Stomachs whose prey records have no
+weight carry no information on the diet by weight: they are left out of
+both denominators. They are common outside the ecosystem (RV) survey (see
+\link{food_habits_stomach}).
 
 By default, \code{excluded_prey_codes} removes parasites, highly digested or
 unidentified remains and non-food items (codes 1099, 7000, 7100, 7101,
 7110, 7111, 7113, 7116, 9000-9003, 9100, 9200, 9500, 9600, 9650, 9700 and
 9800).
 
-Prey are ranked within each group by descending \code{mean_diet_weight}.
-\code{top_n}, \code{min_diet_prop} and \code{min_occurrence_prop} keep only the dominant
-prey, as in \link{food_habits_dominant_prey_timeseries}.
+Prey are ranked within each group by descending \code{mean_diet_weight}; prey
+with equal weights share a rank. \code{top_n}, \code{min_diet_prop} and
+\code{min_occurrence_prop} keep only the dominant prey, as in
+\link{food_habits_dominant_prey_timeseries}. With ties, \code{top_n} can keep more
+than \code{top_n} prey.
 }
 \examples{
 data("food_habits_stomach", package = "marea")

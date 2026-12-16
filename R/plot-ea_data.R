@@ -31,9 +31,10 @@
 #'     food habits indicators (e.g. [food_habits_dominant_prey_timeseries],
 #'     [food_habits_prey_predation], or the output of [estimate_mean_diet()]).
 #'     Bars are split by prey (or by predator for predator contributions), the
-#'     eight largest shown and the rest grouped as "Other", with one panel per
-#'     predator (or prey). Subset strata or NAFO divisions to a single value
-#'     with [ea.subset()] first.
+#'     eight largest shown and the rest grouped as "Other" (set the number
+#'     with `top_n`, passed in `...`), with one panel per predator (or prey).
+#'     Subset strata or NAFO divisions to a single value with [ea.subset()]
+#'     first.
 #'     
 #' @param x An `ea_data` object.
 #' @param y Ignored. Included for consistency with the generic `plot` method.

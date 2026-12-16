@@ -32,16 +32,21 @@
 #' `"usable_predators"` (default) keeps predators with at least one usable
 #' prey record after exclusions, which gives the diet of feeding predators;
 #' `"all_sampled_predators"` also counts empty stomachs and stomachs with only
-#' excluded prey, which gives lower means.
+#' excluded prey, which gives lower means. Stomachs whose prey records have no
+#' weight carry no information on the diet by weight: they are left out of
+#' both denominators. They are common outside the ecosystem (RV) survey (see
+#' [food_habits_stomach]).
 #'
 #' By default, `excluded_prey_codes` removes parasites, highly digested or
 #' unidentified remains and non-food items (codes 1099, 7000, 7100, 7101,
 #' 7110, 7111, 7113, 7116, 9000-9003, 9100, 9200, 9500, 9600, 9650, 9700 and
 #' 9800).
 #'
-#' Prey are ranked within each group by descending `mean_diet_weight`.
-#' `top_n`, `min_diet_prop` and `min_occurrence_prop` keep only the dominant
-#' prey, as in [food_habits_dominant_prey_timeseries].
+#' Prey are ranked within each group by descending `mean_diet_weight`; prey
+#' with equal weights share a rank. `top_n`, `min_diet_prop` and
+#' `min_occurrence_prop` keep only the dominant prey, as in
+#' [food_habits_dominant_prey_timeseries]. With ties, `top_n` can keep more
+#' than `top_n` prey.
 #'
 #' @param x Stomach contents: [food_habits_stomach], or a subset of it made
 #'   with [ea.subset()].
@@ -54,7 +59,8 @@
 #'   see Details.
 #' @param retain_strata,retain_length_bins Logical; keep survey strata or
 #'   predator length classes separate in the output instead of combining them.
-#' @param top_n Optional; keep the `top_n` prey of each group.
+#' @param top_n Optional; keep the prey ranked `top_n` or better in each
+#'   group (ties share a rank).
 #' @param min_diet_prop,min_occurrence_prop Optional; keep prey whose mean
 #'   diet proportion or occurrence is at least this value.
 #' @param excluded_prey_codes Prey codes removed before estimation; see
@@ -199,7 +205,7 @@ estimate_mean_diet <- function(
 #' @param x Stomach contents: [food_habits_stomach], or a subset of it made
 #'   with [ea.subset()], usually restricted to the prey of interest.
 #' @param group_vars Columns that define each group, e.g. `c("year",
-#'   "nafo_zone", "prey_code")`. The predator is always added.
+#'   "nafo_division", "prey_code")`. The predator is always added.
 #' @param top_n_predators Optional; keep the `top_n_predators` predators of
 #'   each group.
 #' @param min_predator_contribution Optional; keep predators whose share of
@@ -228,12 +234,12 @@ estimate_mean_diet <- function(
 #' # by NAFO division
 #' estimate_predator_contribution(
 #'   herring,
-#'   group_vars = c("year", "nafo_zone", "prey_code"),
+#'   group_vars = c("year", "nafo_division", "prey_code"),
 #'   min_predator_contribution = 0.25
 #' )
 estimate_predator_contribution <- function(
     x,
-    group_vars = c("year", "nafo_zone", "prey_code"),
+    group_vars = c("year", "nafo_division", "prey_code"),
     top_n_predators = NULL,
     min_predator_contribution = NULL,
     excluded_prey_codes = fh_excluded_prey_codes(),
@@ -323,7 +329,7 @@ fh_plot_diet_composition <- function(df, value_col, top_n = 8, ...) {
   }
 
   # Bars stack values within a year, so other dimensions must be single-valued.
-  for (v in intersect(c("strat", "nafo_zone", "length_bin"), names(df))) {
+  for (v in intersect(c("strat", "nafo_division", "nafo_zone", "length_bin"), names(df))) {
     if (dplyr::n_distinct(df[[v]]) > 1) {
       stop(
         "Style 'diet_composition' shows one bar per year: select a single '", v,
@@ -437,8 +443,22 @@ fh_mean_diet <- function(
       .data[[weight_var]] >= 0
     )
 
-  # Predators counted in each cell.
-  counted <- if (denominator_mode == "usable_predators") usable else sampled
+  # Predators counted in each cell. Stomachs whose usable prey have no weight
+  # carry no information on the diet by weight: they are counted in neither
+  # mode.
+  if (denominator_mode == "usable_predators") {
+    counted <- usable
+  } else {
+    unweighed <- fh_exclude_prey(sampled, prey_var, excluded_prey_codes) |>
+      dplyr::filter(!is.na(.data[[prey_var]])) |>
+      dplyr::group_by(dplyr::across(dplyr::all_of(predator_id_var))) |>
+      dplyr::summarise(
+        .weighed = any(!is.na(.data[[weight_var]]) & .data[[weight_var]] >= 0),
+        .groups = "drop"
+      ) |>
+      dplyr::filter(!.data$.weighed)
+    counted <- dplyr::anti_join(sampled, unweighed, by = predator_id_var)
+  }
   cells <- counted |>
     dplyr::distinct(dplyr::across(dplyr::all_of(c(cell, predator_id_var)))) |>
     dplyr::count(dplyr::across(dplyr::all_of(cell)), name = "n_predators")
@@ -585,7 +605,7 @@ fh_join_weights <- function(tbl, weights, keys, arg) {
 # predator's rank.
 fh_prey_pressure <- function(
     data,
-    group_vars = c("year", "nafo_zone", "prey_code"),
+    group_vars = c("year", "nafo_division", "prey_code"),
     weight_var = "pwt",
     prey_var = "prey_code",
     predator_var = "pred_code",
@@ -617,29 +637,33 @@ fh_prey_pressure <- function(
     dplyr::ungroup()
 }
 
-# Sampling effort: sets, stomachs, empty stomachs and stomachs with usable
-# prey, by group.
+# Sampling effort: sets, stomachs, empty stomachs, stomachs with usable prey
+# (at least one weighed prey record that is not excluded) and stomachs whose
+# prey records have no weight, by group.
 fh_sampling <- function(
     data,
     group_vars = c("year", "pred_code"),
+    weight_var = "pwt_value",
     predator_id_var = "pred_seq",
     set_id_var = "set_seq",
     prey_var = "prey_code",
     excluded_prey_codes = fh_excluded_prey_codes()) {
   fh_check_cols(data, group_vars, "group_vars")
-  fh_check_cols(data, c(predator_id_var, set_id_var, prey_var), "data")
+  fh_check_cols(data, c(weight_var, predator_id_var, set_id_var, prey_var), "data")
   groups <- fh_with_labels(data, group_vars)
 
   # One row per stomach first, so that stomach-level flags are counted once.
   data |>
     dplyr::mutate(
       .has_prey = !is.na(.data[[prey_var]]),
-      .usable_prey = .data$.has_prey & !(.data[[prey_var]] %in% excluded_prey_codes)
+      .listed_prey = .data$.has_prey & !(.data[[prey_var]] %in% excluded_prey_codes),
+      .weighed_prey = .data$.listed_prey & !is.na(.data[[weight_var]]) & .data[[weight_var]] >= 0
     ) |>
     dplyr::group_by(dplyr::across(dplyr::all_of(unique(c(groups, set_id_var, predator_id_var))))) |>
     dplyr::summarise(
       .empty = !any(.data$.has_prey),
-      .usable = any(.data$.usable_prey),
+      .usable = any(.data$.weighed_prey),
+      .unweighed = any(.data$.listed_prey) & !any(.data$.weighed_prey),
       .n_prey = sum(.data$.has_prey),
       .groups = "drop"
     ) |>
@@ -650,6 +674,7 @@ fh_sampling <- function(
       n_empty = sum(.data$.empty),
       prop_empty = .data$n_empty / .data$n_stomachs,
       n_with_usable_prey = sum(.data$.usable),
+      n_unweighed = sum(.data$.unweighed),
       n_prey_records = sum(.data$.n_prey),
       .groups = "drop"
     )

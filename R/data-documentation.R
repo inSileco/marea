@@ -832,11 +832,23 @@
 #' Food Habits: Stomach Contents (ea_data)
 #'
 #' Stomach content records from the Maritimes Region Food Habits Database
-#' (DFO), sampled during the ecosystem (RV) surveys since 1995. One row per
-#' prey record in a predator stomach; empty stomachs have one row with
-#' `prey_code` set to `NA`. This is the input of [estimate_mean_diet()] and
-#' [estimate_predator_contribution()]; subset it with [ea.subset()], e.g. by
-#' `pred_code` or `prey_code` (see [food_habits_species] for the codes).
+#' (DFO) since 1995. One row per prey record in a predator stomach; empty
+#' stomachs have one row with `prey_code` set to `NA`. This is the input of
+#' [estimate_mean_diet()] and [estimate_predator_contribution()]; subset it
+#' with [ea.subset()], e.g. by `pred_code` or `prey_code` (see
+#' [food_habits_species] for the codes).
+#'
+#' The records come from several sampling programs, given in `datasource`:
+#' `"GS"`, the ecosystem (RV) survey, which has survey strata and covers NAFO
+#' Divisions 4VWX and 5YZ, and other programs (`"SS"`, `"SCS"`, `"ILS"`,
+#' `"GPS"`, `"LPM"`, `"HS"`), mostly without strata and partly outside these
+#' divisions. The diet indicator datasets use the RV survey only: subset
+#' `datasource` to `"GS"` to compute comparable indicators.
+#'
+#' Prey records without a weight (`pwt_value` is `NA`) are left out by the
+#' estimators. Most prey records of the sentinel survey (`"SS"`) have no
+#' weight; in the RV survey, records without a weight are mostly of excluded
+#' prey (parasites, digested remains).
 #'
 #' @format An `ea_data` object with:
 #' \describe{
@@ -846,7 +858,9 @@
 #'       \item{pwt_value}{Prey weight (g)}
 #'       \item{set_seq, pred_seq, prey_seq}{Set, predator (stomach) and prey record IDs}
 #'       \item{datasource, mission, setno}{Survey and set identifiers}
-#'       \item{strat, nafo_zone, nafo_subunit}{Survey stratum, NAFO division and subunit}
+#'       \item{strat}{Survey stratum (`NA` outside the RV survey)}
+#'       \item{nafo_zone, nafo_subunit}{NAFO area as recorded: a division or subdivision (e.g. 4X, 4XP, 4VN), and subunit}
+#'       \item{nafo_division}{NAFO division (e.g. 4V for 4VN and 4VS; 4X for 4XP)}
 #'       \item{slatdd, slongdd, depth, bottom_temperature}{Set position (decimal degrees), depth and bottom temperature}
 #'       \item{status_flag, gear, fshno, tech}{Sampling metadata}
 #'       \item{fwt, flen, fgen, fwt_calculated}{Predator weight (g), length (cm), sex, and whether the weight was calculated}
@@ -862,7 +876,7 @@
 #'     \describe{
 #'       \item{data_type}{"Stomach contents"}
 #'       \item{region}{"Maritimes"}
-#'       \item{location_descriptor}{"Ecosystem (RV) surveys, NAFO Divisions 4VWX and 5YZ"}
+#'       \item{location_descriptor}{"DFO Maritimes stomach sampling (RV survey and other programs), NAFO Divisions 3 to 5"}
 #'       \item{units}{"g"}
 #'       \item{source_citation}{"Cook and Bundy 2010"}
 #'       \item{original_value_col}{"pwt"}
@@ -897,9 +911,12 @@
 
 #' Food Habits: Sampling Effort (ea_data)
 #'
-#' Number of stomachs sampled for the Food Habits Database by year and
+#' Number of stomachs sampled during the ecosystem (RV) survey by year and
 #' predator, with the number and proportion of empty stomachs. Use it to judge
-#' how much sampling supports the diet indicators of a year and predator.
+#' how much sampling supports the diet indicators of a year and predator:
+#' diet estimates rest on the stomachs with usable prey. Sampling is uneven:
+#' some years have few stomachs (e.g. 2003, 2018, 2021), only some of the
+#' priority predators (1995 to 1997), or none (1998, 2004, 2022).
 #'
 #' @format An `ea_data` object with:
 #' \describe{
@@ -911,14 +928,16 @@
 #'       \item{n_stomachs_value}{Number of stomachs sampled}
 #'       \item{n_empty_value}{Number of stomachs with no prey record}
 #'       \item{prop_empty_value}{Proportion of empty stomachs}
-#'       \item{n_with_usable_prey_value}{Number of stomachs with at least one prey record that is not excluded (see [estimate_mean_diet()])}
+#'       \item{n_with_usable_prey_value}{Number of stomachs with at least one weighed prey record that is not excluded (see [estimate_mean_diet()]): the stomachs the diet estimates rest on}
+#'       \item{n_unweighed_value}{Number of stomachs with prey records that are not excluded but have no weight: not used by the diet estimates}
 #'       \item{n_prey_records}{Number of prey records}
 #'     }
 #'   }
 #'   \item{meta}{A named list with:
 #'     \describe{
 #'       \item{data_type}{"Food habits sampling effort"}
-#'       \item{region, location_descriptor, source_citation}{As in [food_habits_stomach]}
+#'       \item{region, source_citation}{As in [food_habits_stomach]}
+#'       \item{location_descriptor}{"Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"}
 #'       \item{units}{"count or proportion"}
 #'     }
 #'   }
@@ -933,9 +952,11 @@
 #'
 #' Mean diet of the priority predators (Atlantic cod, haddock, pollock, silver
 #' hake, redfish, American plaice) by year and survey stratum, estimated with
-#' [estimate_mean_diet()] from [food_habits_stomach] with 5 cm predator length
+#' [estimate_mean_diet()] from the ecosystem (RV) survey records of
+#' [food_habits_stomach] (`datasource` `"GS"`) with 5 cm predator length
 #' classes, default prey exclusions and `denominator_mode =
-#' "usable_predators"`.
+#' "usable_predators"`. Check [food_habits_sampling] for the number of
+#' stomachs behind each year and predator: it is small for some years.
 #'
 #' Length classes are weighted by the number of predators sampled, so each
 #' value is the plain mean over the feeding predators sampled in the stratum
@@ -962,7 +983,8 @@
 #'       \item{species}{The predators}
 #'       \item{units}{"g or proportion"}
 #'       \item{denominator_mode}{"usable_predators"}
-#'       \item{region, location_descriptor, source_citation}{As in [food_habits_stomach]}
+#'       \item{region, source_citation}{As in [food_habits_stomach]}
+#'       \item{location_descriptor}{"Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"}
 #'     }
 #'   }
 #' }
@@ -994,7 +1016,8 @@
 #' Each priority predator's share of the focal prey weight found in the
 #' sampled stomachs (Atlantic herring, northern shrimp *Pandalus borealis*,
 #' green sea urchin, sea urchins), by year and NAFO division, estimated with
-#' [estimate_predator_contribution()] from [food_habits_stomach].
+#' [estimate_predator_contribution()] from the ecosystem (RV) survey records
+#' of [food_habits_stomach] (`datasource` `"GS"`).
 #'
 #' Read the shares with two limits in mind:
 #' \itemize{
@@ -1016,7 +1039,7 @@
 #' \describe{
 #'   \item{data}{A tibble with one row per predator within each year, NAFO division and prey, and columns:
 #'     \describe{
-#'       \item{year, nafo_zone}{Year and NAFO division}
+#'       \item{year, nafo_division}{Year and NAFO division}
 #'       \item{prey_code, prey_common}{Prey code and name}
 #'       \item{pred_code, pred_common}{Predator code and name}
 #'       \item{prey_weight_total_value}{Weight of the prey found in the predator's stomachs (g)}
@@ -1030,7 +1053,8 @@
 #'       \item{data_type}{"Predator contribution to prey consumption"}
 #'       \item{species}{The predators}
 #'       \item{units}{"g or proportion"}
-#'       \item{region, location_descriptor, source_citation}{As in [food_habits_stomach]}
+#'       \item{region, source_citation}{As in [food_habits_stomach]}
+#'       \item{location_descriptor}{"Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"}
 #'     }
 #'   }
 #' }

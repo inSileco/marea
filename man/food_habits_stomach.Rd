@@ -13,7 +13,9 @@ An \code{ea_data} object with:
 \item{pwt_value}{Prey weight (g)}
 \item{set_seq, pred_seq, prey_seq}{Set, predator (stomach) and prey record IDs}
 \item{datasource, mission, setno}{Survey and set identifiers}
-\item{strat, nafo_zone, nafo_subunit}{Survey stratum, NAFO division and subunit}
+\item{strat}{Survey stratum (\code{NA} outside the RV survey)}
+\item{nafo_zone, nafo_subunit}{NAFO area as recorded: a division or subdivision (e.g. 4X, 4XP, 4VN), and subunit}
+\item{nafo_division}{NAFO division (e.g. 4V for 4VN and 4VS; 4X for 4XP)}
 \item{slatdd, slongdd, depth, bottom_temperature}{Set position (decimal degrees), depth and bottom temperature}
 \item{status_flag, gear, fshno, tech}{Sampling metadata}
 \item{fwt, flen, fgen, fwt_calculated}{Predator weight (g), length (cm), sex, and whether the weight was calculated}
@@ -29,7 +31,7 @@ An \code{ea_data} object with:
 \describe{
 \item{data_type}{"Stomach contents"}
 \item{region}{"Maritimes"}
-\item{location_descriptor}{"Ecosystem (RV) surveys, NAFO Divisions 4VWX and 5YZ"}
+\item{location_descriptor}{"DFO Maritimes stomach sampling (RV survey and other programs), NAFO Divisions 3 to 5"}
 \item{units}{"g"}
 \item{source_citation}{"Cook and Bundy 2010"}
 \item{original_value_col}{"pwt"}
@@ -45,11 +47,24 @@ food_habits_stomach
 }
 \description{
 Stomach content records from the Maritimes Region Food Habits Database
-(DFO), sampled during the ecosystem (RV) surveys since 1995. One row per
-prey record in a predator stomach; empty stomachs have one row with
-\code{prey_code} set to \code{NA}. This is the input of \code{\link[=estimate_mean_diet]{estimate_mean_diet()}} and
-\code{\link[=estimate_predator_contribution]{estimate_predator_contribution()}}; subset it with \code{\link[=ea.subset]{ea.subset()}}, e.g. by
-\code{pred_code} or \code{prey_code} (see \link{food_habits_species} for the codes).
+(DFO) since 1995. One row per prey record in a predator stomach; empty
+stomachs have one row with \code{prey_code} set to \code{NA}. This is the input of
+\code{\link[=estimate_mean_diet]{estimate_mean_diet()}} and \code{\link[=estimate_predator_contribution]{estimate_predator_contribution()}}; subset it
+with \code{\link[=ea.subset]{ea.subset()}}, e.g. by \code{pred_code} or \code{prey_code} (see
+\link{food_habits_species} for the codes).
+}
+\details{
+The records come from several sampling programs, given in \code{datasource}:
+\code{"GS"}, the ecosystem (RV) survey, which has survey strata and covers NAFO
+Divisions 4VWX and 5YZ, and other programs (\code{"SS"}, \code{"SCS"}, \code{"ILS"},
+\code{"GPS"}, \code{"LPM"}, \code{"HS"}), mostly without strata and partly outside these
+divisions. The diet indicator datasets use the RV survey only: subset
+\code{datasource} to \code{"GS"} to compute comparable indicators.
+
+Prey records without a weight (\code{pwt_value} is \code{NA}) are left out by the
+estimators. Most prey records of the sentinel survey (\code{"SS"}) have no
+weight; in the RV survey, records without a weight are mostly of excluded
+prey (parasites, digested remains).
 }
 \references{
 Cook, A.M. and Bundy, A. (2010). The Food Habits Database: an

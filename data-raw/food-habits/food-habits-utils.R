@@ -2,20 +2,14 @@
 # loading and standardizing the raw DFO extracts. The estimators are part of
 # marea (R/food-habits.R).
 
-# Resolve the location of an input .RData file from installed package data
-# or local project files.
+# Path of a raw extract in data-raw/food-habits/ (the extracts are not in git;
+# see README.md). Needs the here, stringr and janitor packages.
 resolve_food_habits_path <- function(file_name) {
-  pkg_path <- system.file("data-raw", "food-habits", file_name, package = "marea")
-  if (nzchar(pkg_path) && file.exists(pkg_path)) {
-    return(pkg_path)
+  path <- here::here("data-raw", "food-habits", file_name)
+  if (!file.exists(path)) {
+    stop("Could not locate file: ", path, call. = FALSE)
   }
-
-  local_path <- file.path("data-raw", "food-habits", file_name)
-  if (file.exists(local_path)) {
-    return(local_path)
-  }
-
-  stop("Could not locate file: ", file_name, call. = FALSE)
+  path
 }
 
 # Load raw food-habits inputs from local .RData files, with a placeholder
@@ -86,7 +80,10 @@ standardize_food_habits <- function(stomach_raw, species_raw) {
     dplyr::left_join(prey_species, by = "prey_code") |>
     dplyr::mutate(
       stomach_content_wt = dplyr::if_else(!is.na(STOWGT) & !is.na(EMPTYWGT), STOWGT - EMPTYWGT, NA_real_),
-      has_prey_record = !is.na(prey_code)
+      has_prey_record = !is.na(prey_code),
+      # NAFO_ZONE mixes divisions and subdivisions (4VN, 4VS, 4XP, 5ZE, ...):
+      # keep the division (4V, 4X, 5Z, ...) for grouping.
+      nafo_division = toupper(substr(NAFO_ZONE, 1, 2))
     ) |>
     janitor::clean_names() |>
     dplyr::select(

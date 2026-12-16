@@ -2,22 +2,24 @@
 # food_habits_stomach. All cod (10) are in the same length bin [30,35) and year.
 # - stratum A: pred 1 eats herring 2 + shrimp 2; pred 2 eats herring 4
 # - stratum B: pred 3 eats shrimp 1; pred 4 is empty; pred 5 only has
-#   digested remains (9002, excluded by default)
+#   digested remains (9002, excluded by default); pred 7 has herring with no
+#   weight (no diet information: counted in no denominator)
 # - stratum A: haddock (11) pred 6 eats herring 2
 fh_fixture <- function() {
   ea_data(
     data = data.frame(
       year = 2020L,
-      set_seq = c(1L, 1L, 1L, 2L, 2L, 2L, 1L),
-      pred_seq = c(1L, 1L, 2L, 3L, 4L, 5L, 6L),
-      strat = c("A", "A", "A", "B", "B", "B", "A"),
+      set_seq = c(1L, 1L, 1L, 2L, 2L, 2L, 1L, 2L),
+      pred_seq = c(1L, 1L, 2L, 3L, 4L, 5L, 6L, 7L),
+      strat = c("A", "A", "A", "B", "B", "B", "A", "B"),
       nafo_zone = "4X",
-      flen = c(32, 32, 33, 31, 34, 30, 40),
-      pred_code = c(10L, 10L, 10L, 10L, 10L, 10L, 11L),
-      pred_common = c(rep("COD", 6), "HADDOCK"),
-      prey_code = c(60L, 2211L, 60L, 2211L, NA, 9002L, 60L),
-      prey_common = c("HERRING", "SHRIMP", "HERRING", "SHRIMP", NA, "REMAINS", "HERRING"),
-      pwt = c(2, 2, 4, 1, NA, 1, 2)
+      nafo_division = "4X",
+      flen = c(32, 32, 33, 31, 34, 30, 40, 33),
+      pred_code = c(10L, 10L, 10L, 10L, 10L, 10L, 11L, 10L),
+      pred_common = c(rep("COD", 6), "HADDOCK", "COD"),
+      prey_code = c(60L, 2211L, 60L, 2211L, NA, 9002L, 60L, 60L),
+      prey_common = c("HERRING", "SHRIMP", "HERRING", "SHRIMP", NA, "REMAINS", "HERRING", "HERRING"),
+      pwt = c(2, 2, 4, 1, NA, 1, 2, NA)
     ),
     value_col = "pwt",
     data_type = "Stomach contents",
@@ -62,7 +64,8 @@ test_that("estimate_mean_diet() gives the stratified means computed by hand", {
 })
 
 test_that("estimate_mean_diet() options change the estimate as documented", {
-  # All sampled predators: stratum B has 3 predators; strata weighted 2:3
+  # All sampled predators: stratum B has 3 predators (pred 7, unweighed, is
+  # not counted); strata weighted 2:3
   all_sampled <- estimate_mean_diet(
     fh_cod(),
     group_vars = c("year", "pred_code"),
@@ -89,6 +92,7 @@ fh_lengths <- function() {
       pred_seq = c(1L, 2L, 3L, 3L),
       strat = "A",
       nafo_zone = "4X",
+      nafo_division = "4X",
       flen = c(31, 33, 52, 52),
       pred_code = 10L,
       pred_common = "COD",
@@ -276,18 +280,20 @@ test_that("internal sampling summary counts stomachs, empties and usable prey", 
   out <- fh_sampling(fh_fixture()@data)
   cod <- out[out$pred_code == 10, ]
   expect_equal(cod$n_sets, 2L)
-  expect_equal(cod$n_stomachs, 5L)
+  expect_equal(cod$n_stomachs, 6L)
   expect_equal(cod$n_empty, 1L)
-  expect_equal(cod$prop_empty, 0.2)
+  expect_equal(cod$prop_empty, 1 / 6)
+  # Pred 5 has only excluded prey, pred 7 only unweighed prey
   expect_equal(cod$n_with_usable_prey, 3L)
-  expect_equal(cod$n_prey_records, 5L)
+  expect_equal(cod$n_unweighed, 1L)
+  expect_equal(cod$n_prey_records, 6L)
 })
 
 test_that("internal code grouping recodes codes and labels", {
   d <- fh_fixture()@data
   forage <- data.frame(code = c(60L, 2211L), new_code = 1L, new_label = "FORAGE")
   grouped <- fh_group_codes(d, forage, code_var = "prey_code", label_var = "prey_common")
-  expect_equal(sum(grouped$prey_code == 1L, na.rm = TRUE), 5)
+  expect_equal(sum(grouped$prey_code == 1L, na.rm = TRUE), 6)
   expect_equal(unique(grouped$prey_common[grouped$prey_code %in% 1L]), "FORAGE")
   expect_type(grouped$prey_code, "integer")
   expect_identical(fh_group_codes(d, NULL), d)
@@ -308,17 +314,29 @@ test_that("length classes are ordered by length", {
 
 test_that("the estimators reproduce the food habits datasets shipped in marea", {
   skip_on_cran()
+  # The datasets are built locally and not in git until DFO approves them
+  skip_if_not(
+    file.exists(test_path("..", "..", "data", "food_habits_stomach.rda")),
+    "food habits datasets not built"
+  )
   env <- new.env()
   utils::data(
     list = c(
-      "food_habits_stomach", "food_habits_mean_diet_stratified",
+      "food_habits_stomach", "food_habits_sampling", "food_habits_mean_diet_stratified",
       "food_habits_dominant_prey_timeseries", "food_habits_prey_predation"
     ),
     package = "marea",
     envir = env
   )
-  # Settings of data-raw/food-habits/food-habits.R
-  priority <- ea.subset(env$food_habits_stomach, "pred_code", c(10, 11, 16, 14, 23, 40))
+  # Settings of data-raw/food-habits/food-habits.R: RV survey, priority predators
+  rv <- ea.subset(env$food_habits_stomach, "datasource", "GS")
+  rv@meta$location_descriptor <- env$food_habits_mean_diet_stratified[["location_descriptor"]]
+  priority <- ea.subset(rv, "pred_code", c(10, 11, 16, 14, 23, 40))
+
+  sampling <- fh_sampling(rv@data)
+  shipped <- env$food_habits_sampling@data
+  names(shipped) <- sub("_value$", "", names(shipped))
+  expect_equal(shipped[names(sampling)], sampling, ignore_attr = TRUE)
 
   expect_equal(
     estimate_mean_diet(priority, group_vars = c("year", "strat", "pred_code")),

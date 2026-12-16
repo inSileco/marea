@@ -15,14 +15,16 @@ An \code{ea_data} object with:
 \item{n_stomachs_value}{Number of stomachs sampled}
 \item{n_empty_value}{Number of stomachs with no prey record}
 \item{prop_empty_value}{Proportion of empty stomachs}
-\item{n_with_usable_prey_value}{Number of stomachs with at least one prey record that is not excluded (see \code{\link[=estimate_mean_diet]{estimate_mean_diet()}})}
+\item{n_with_usable_prey_value}{Number of stomachs with at least one weighed prey record that is not excluded (see \code{\link[=estimate_mean_diet]{estimate_mean_diet()}}): the stomachs the diet estimates rest on}
+\item{n_unweighed_value}{Number of stomachs with prey records that are not excluded but have no weight: not used by the diet estimates}
 \item{n_prey_records}{Number of prey records}
 }
 }
 \item{meta}{A named list with:
 \describe{
 \item{data_type}{"Food habits sampling effort"}
-\item{region, location_descriptor, source_citation}{As in \link{food_habits_stomach}}
+\item{region, source_citation}{As in \link{food_habits_stomach}}
+\item{location_descriptor}{"Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"}
 \item{units}{"count or proportion"}
 }
 }
@@ -35,9 +37,12 @@ Generated from \link{food_habits_stomach} by \code{data-raw/food-habits/food-hab
 food_habits_sampling
 }
 \description{
-Number of stomachs sampled for the Food Habits Database by year and
+Number of stomachs sampled during the ecosystem (RV) survey by year and
 predator, with the number and proportion of empty stomachs. Use it to judge
-how much sampling supports the diet indicators of a year and predator.
+how much sampling supports the diet indicators of a year and predator:
+diet estimates rest on the stomachs with usable prey. Sampling is uneven:
+some years have few stomachs (e.g. 2003, 2018, 2021), only some of the
+priority predators (1995 to 1997), or none (1998, 2004, 2022).
 }
 \author{
 inSileco
