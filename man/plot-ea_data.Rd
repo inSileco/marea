@@ -10,7 +10,8 @@ plot(x, y, ...)
 \S4method{plot}{ea_data,missing}(
   x,
   style = c("default", "ribbon", "plain", "biomass", "anomaly", "histogram", "indicator",
-    "indicator_ref", "diversity", "temperature_regime", "nao_enhanced"),
+    "indicator_ref", "diversity", "temperature_regime", "nao_enhanced",
+    "diet_composition"),
   reference_period = c(1991, 2020),
   sd_threshold = 1,
   highlight_recent = TRUE,
@@ -96,6 +97,13 @@ change detection and period comparisons.
 shift detection, warm/cold period highlighting, and trend analysis.
 \item \code{"nao_enhanced"}: Enhanced NAO visualization with phase indicators,
 regime periods, and standardized anomaly coloring.
+\item \code{"diet_composition"}: Stacked bars of diet composition by year, for the
+food habits indicators (e.g. \link{food_habits_dominant_prey_timeseries},
+\link{food_habits_prey_predation}, or the output of \code{\link[=estimate_mean_diet]{estimate_mean_diet()}}).
+Bars are split by prey (or by predator for predator contributions), the
+eight largest shown and the rest grouped as "Other", with one panel per
+predator (or prey). Subset strata or NAFO divisions to a single value
+with \code{\link[=ea.subset]{ea.subset()}} first.
 }
 }
 \examples{

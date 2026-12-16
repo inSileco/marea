@@ -828,3 +828,214 @@
 #' @source \url{https://doi.org/10.20383/101.0301}
 "nlci"
 
+
+#' Food Habits: Stomach Contents (ea_data)
+#'
+#' Stomach content records from the Maritimes Region Food Habits Database
+#' (DFO), sampled during the ecosystem (RV) surveys since 1995. One row per
+#' prey record in a predator stomach; empty stomachs have one row with
+#' `prey_code` set to `NA`. This is the input of [estimate_mean_diet()] and
+#' [estimate_predator_contribution()]; subset it with [ea.subset()], e.g. by
+#' `pred_code` or `prey_code` (see [food_habits_species] for the codes).
+#'
+#' @format An `ea_data` object with:
+#' \describe{
+#'   \item{data}{A tibble with 248,336 rows and columns:
+#'     \describe{
+#'       \item{year, month, sdate}{Sampling year, month and date}
+#'       \item{pwt_value}{Prey weight (g)}
+#'       \item{set_seq, pred_seq, prey_seq}{Set, predator (stomach) and prey record IDs}
+#'       \item{datasource, mission, setno}{Survey and set identifiers}
+#'       \item{strat, nafo_zone, nafo_subunit}{Survey stratum, NAFO division and subunit}
+#'       \item{slatdd, slongdd, depth, bottom_temperature}{Set position (decimal degrees), depth and bottom temperature}
+#'       \item{status_flag, gear, fshno, tech}{Sampling metadata}
+#'       \item{fwt, flen, fgen, fwt_calculated}{Predator weight (g), length (cm), sex, and whether the weight was calculated}
+#'       \item{stowgt, emptywgt, stomach_content_wt}{Full and empty stomach weights, and their difference (g)}
+#'       \item{fullness}{Stomach fullness code}
+#'       \item{plen, pnum, rank, digestion, remarks, preyvalue}{Other prey record fields}
+#'       \item{pred_code, pred_common, pred_latin}{Predator species code, common and Latin names}
+#'       \item{prey_code, prey_common, prey_latin}{Prey species code, common and Latin names}
+#'       \item{has_prey_record}{`TRUE` when the row holds a prey record}
+#'     }
+#'   }
+#'   \item{meta}{A named list with:
+#'     \describe{
+#'       \item{data_type}{"Stomach contents"}
+#'       \item{region}{"Maritimes"}
+#'       \item{location_descriptor}{"Ecosystem (RV) surveys, NAFO Divisions 4VWX and 5YZ"}
+#'       \item{units}{"g"}
+#'       \item{source_citation}{"Cook and Bundy 2010"}
+#'       \item{original_value_col}{"pwt"}
+#'     }
+#'   }
+#' }
+#' @docType data
+#' @name food_habits_stomach
+#' @author inSileco; Manon Cassista-Da-Ros; Jamie C. Tam
+#' @source DFO Maritimes Food Habits Database, processed by `data-raw/food-habits/food-habits.R`.
+#' @references Cook, A.M. and Bundy, A. (2010). The Food Habits Database: an
+#'   update, determination of sampling adequacy and estimation of diet for key
+#'   species. Canadian Technical Report of Fisheries and Aquatic Sciences 2884.
+"food_habits_stomach"
+
+#' Food Habits: Species Codes
+#'
+#' Species code dictionary of the food habits datasets: `pred_code` and
+#' `prey_code` are species codes.
+#'
+#' @format A data frame with 2,523 rows and columns:
+#' \describe{
+#'   \item{species_code}{Species code}
+#'   \item{common_name}{Common name}
+#'   \item{latin_name}{Latin name}
+#' }
+#' @docType data
+#' @name food_habits_species
+#' @author inSileco
+#' @source DFO Maritimes groundfish species table, processed by `data-raw/food-habits/food-habits.R`.
+"food_habits_species"
+
+#' Food Habits: Sampling Effort (ea_data)
+#'
+#' Number of stomachs sampled for the Food Habits Database by year and
+#' predator, with the number and proportion of empty stomachs. Use it to judge
+#' how much sampling supports the diet indicators of a year and predator.
+#'
+#' @format An `ea_data` object with:
+#' \describe{
+#'   \item{data}{A tibble with one row per year and predator, and columns:
+#'     \describe{
+#'       \item{year}{Year}
+#'       \item{pred_code, pred_common}{Predator code and name}
+#'       \item{n_sets}{Number of survey sets sampled}
+#'       \item{n_stomachs_value}{Number of stomachs sampled}
+#'       \item{n_empty_value}{Number of stomachs with no prey record}
+#'       \item{prop_empty_value}{Proportion of empty stomachs}
+#'       \item{n_with_usable_prey_value}{Number of stomachs with at least one prey record that is not excluded (see [estimate_mean_diet()])}
+#'       \item{n_prey_records}{Number of prey records}
+#'     }
+#'   }
+#'   \item{meta}{A named list with:
+#'     \describe{
+#'       \item{data_type}{"Food habits sampling effort"}
+#'       \item{region, location_descriptor, source_citation}{As in [food_habits_stomach]}
+#'       \item{units}{"count or proportion"}
+#'     }
+#'   }
+#' }
+#' @docType data
+#' @name food_habits_sampling
+#' @author inSileco
+#' @source Generated from [food_habits_stomach] by `data-raw/food-habits/food-habits.R`.
+"food_habits_sampling"
+
+#' Food Habits: Stratified Mean Diet (ea_data)
+#'
+#' Mean diet of the priority predators (Atlantic cod, haddock, pollock, silver
+#' hake, redfish, American plaice) by year and survey stratum, estimated with
+#' [estimate_mean_diet()] from [food_habits_stomach] with 5 cm predator length
+#' classes, default prey exclusions and `denominator_mode =
+#' "usable_predators"`.
+#'
+#' Length classes are weighted by the number of predators sampled, so each
+#' value is the plain mean over the feeding predators sampled in the stratum
+#' and year, not a survey-weighted estimate.
+#'
+#' @format An `ea_data` object with:
+#' \describe{
+#'   \item{data}{A tibble with one row per prey within each year, stratum and predator, and columns:
+#'     \describe{
+#'       \item{year, strat}{Year and survey stratum}
+#'       \item{pred_code, pred_common}{Predator code and name}
+#'       \item{prey_code, prey_common}{Prey code and name}
+#'       \item{mean_diet_weight_value}{Mean prey weight per predator (g)}
+#'       \item{mean_diet_prop_value}{Mean proportion of the prey in the stomach contents, by weight}
+#'       \item{mean_occurrence_prop_value}{Proportion of predators with the prey in their stomach}
+#'       \item{n_predators}{Number of predators in the denominator}
+#'       \item{n_strata}{Number of strata contributing}
+#'       \item{prey_rank}{Rank of the prey within its group, by descending mean weight}
+#'     }
+#'   }
+#'   \item{meta}{A named list with:
+#'     \describe{
+#'       \item{data_type}{"Mean diet"}
+#'       \item{species}{The predators}
+#'       \item{units}{"g or proportion"}
+#'       \item{denominator_mode}{"usable_predators"}
+#'       \item{region, location_descriptor, source_citation}{As in [food_habits_stomach]}
+#'     }
+#'   }
+#' }
+#' @docType data
+#' @name food_habits_mean_diet_stratified
+#' @author inSileco
+#' @source Generated from [food_habits_stomach] by `data-raw/food-habits/food-habits.R`.
+"food_habits_mean_diet_stratified"
+
+#' Food Habits: Dominant Prey Time Series (ea_data)
+#'
+#' The five dominant prey (by mean weight) of each priority predator by year,
+#' estimated with [estimate_mean_diet()] (`top_n = 5`) with the settings of
+#' [food_habits_mean_diet_stratified], combined across strata weighted by
+#' the number of predators sampled: each value is the plain mean over the
+#' feeding predators sampled in the year, not a survey-weighted estimate.
+#'
+#' @format An `ea_data` object with the columns of
+#'   [food_habits_mean_diet_stratified] except `strat`, one row per dominant
+#'   prey within each year and predator, and `data_type` "Dominant prey".
+#' @docType data
+#' @name food_habits_dominant_prey_timeseries
+#' @author inSileco
+#' @source Generated from [food_habits_stomach] by `data-raw/food-habits/food-habits.R`.
+"food_habits_dominant_prey_timeseries"
+
+#' Food Habits: Predation on Focal Prey (ea_data)
+#'
+#' Each priority predator's share of the focal prey weight found in the
+#' sampled stomachs (Atlantic herring, northern shrimp *Pandalus borealis*,
+#' green sea urchin, sea urchins), by year and NAFO division, estimated with
+#' [estimate_predator_contribution()] from [food_habits_stomach].
+#'
+#' Read the shares with two limits in mind:
+#' \itemize{
+#'   \item Only the six priority predators (Atlantic cod, haddock, pollock,
+#'   silver hake, redfish, American plaice) are included. Shares are among
+#'   them: a share of 1 means that no other priority predator sampled in that
+#'   year and division had the prey in its stomachs, not that no other species
+#'   eats it. Other species, such as white hake or Atlantic wolffish, also
+#'   eat the focal prey. For all predators, run
+#'   [estimate_predator_contribution()] on [food_habits_stomach] without
+#'   selecting predators.
+#'   \item Shares are of the prey weight found in the stomachs sampled, not of
+#'   the prey consumed in the ecosystem. They depend on how many stomachs of
+#'   each predator were sampled, and are not corrected for predator abundance
+#'   or consumption rates.
+#' }
+#'
+#' @format An `ea_data` object with:
+#' \describe{
+#'   \item{data}{A tibble with one row per predator within each year, NAFO division and prey, and columns:
+#'     \describe{
+#'       \item{year, nafo_zone}{Year and NAFO division}
+#'       \item{prey_code, prey_common}{Prey code and name}
+#'       \item{pred_code, pred_common}{Predator code and name}
+#'       \item{prey_weight_total_value}{Weight of the prey found in the predator's stomachs (g)}
+#'       \item{predator_weight_prop_value}{The predator's share of the prey weight found in the stomachs of the priority predators in the group}
+#'       \item{n_prey_records, n_stomachs}{Number of prey records and stomachs contributing}
+#'       \item{predator_rank}{Rank of the predator within its group, by descending prey weight}
+#'     }
+#'   }
+#'   \item{meta}{A named list with:
+#'     \describe{
+#'       \item{data_type}{"Predator contribution to prey consumption"}
+#'       \item{species}{The predators}
+#'       \item{units}{"g or proportion"}
+#'       \item{region, location_descriptor, source_citation}{As in [food_habits_stomach]}
+#'     }
+#'   }
+#' }
+#' @docType data
+#' @name food_habits_prey_predation
+#' @author inSileco
+#' @source Generated from [food_habits_stomach] by `data-raw/food-habits/food-habits.R`.
+"food_habits_prey_predation"

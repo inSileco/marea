@@ -11,3 +11,5 @@
 #' @importFrom stats aggregate
 #' @importFrom utils head
 NULL
+#' @importFrom rlang .data :=
+NULL

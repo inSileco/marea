@@ -73,7 +73,8 @@ Imports:
     tidyterra,
     methods,
     cmocean,
-    remotes
+    remotes,
+    rlang
 Suggests:
     devtools,
     doParallel,

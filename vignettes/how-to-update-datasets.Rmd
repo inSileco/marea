@@ -211,6 +211,33 @@ All dataset update scripts follow a similar pattern:
 
 ---
 
+### 7. Food Habits
+
+**Script location:** `data-raw/food-habits/food-habits.R`
+
+**Datasets updated:**
+- `food_habits_stomach` - Stomach contents (prey records)
+- `food_habits_species` - Species codes
+- `food_habits_sampling` - Sampling effort by year and predator
+- `food_habits_mean_diet_stratified` - Mean diet by year, stratum and predator
+- `food_habits_dominant_prey_timeseries` - Dominant prey by year and predator
+- `food_habits_prey_predation` - Predator contributions to focal prey consumption
+
+**Update instructions:**
+
+1. Obtain the latest extracts of the Food Habits Database (`GROUNDFISH_STOMACH_DATA_VW.RData` and `GROUNDFISH_GSSPECIES.RData`) and place them in `data-raw/food-habits/`. They are not tracked in git.
+
+2. Review the settings at the top of the script: priority predators and prey, grouping variables, predator length classes, excluded prey codes and the mean diet denominator. `data-raw/food-habits/README.md` explains each setting.
+
+3. Run the script. It loads the development version of `marea` with `devtools::load_all()`, so the indicators are computed with the package's `estimate_mean_diet()` and `estimate_predator_contribution()`, then converts the outputs to `ea_data` objects and saves them with `usethis::use_data()`.
+
+4. Run the tests (`devtools::test()`): they check that the estimators reproduce the saved datasets.
+
+**Data source:**
+- DFO Maritimes Food Habits Database (Cook and Bundy 2010)
+
+---
+
 ## Best Practices
 
 1. **Always run scripts line-by-line first** to check for errors and understand the process.

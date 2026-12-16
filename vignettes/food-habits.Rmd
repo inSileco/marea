@@ -1,0 +1,376 @@
+---
+title: "Exploring the Food Habits data"
+author: "inSileco"
+date: '`r Sys.Date()`'
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float: true
+    theme: cerulean
+vignette: >
+  %\VignetteIndexEntry{Exploring the Food Habits data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 8,
+  fig.height = 5,
+  out.width = "100%"
+)
+```
+
+`marea` includes stomach content data from the Maritimes Region Food Habits
+Database (DFO), collected during the ecosystem (RV) surveys, and diet
+indicators derived from it. Like the other `marea` datasets, they are
+`ea_data` objects: subset them with `ea.subset()`, plot them with `plot()`,
+and summarise them with `ea.summary()` (see the *Understanding EA classes*
+and *Plotting EA classes* vignettes).
+
+```{r setup, message = FALSE}
+library(marea)
+library(dplyr)
+library(ggplot2)
+```
+
+# The datasets
+
+| Dataset | Contents |
+|---|---|
+| `food_habits_stomach` | Stomach contents: one row per prey record in a predator stomach, since 1995. Value: prey weight (g). |
+| `food_habits_species` | Species codes, with common and Latin names. |
+| `food_habits_sampling` | Number of stomachs sampled, and proportion empty, by year and predator. |
+| `food_habits_mean_diet_stratified` | Mean diet of the priority predators by year and survey stratum. |
+| `food_habits_dominant_prey_timeseries` | The five dominant prey of each priority predator, by year. |
+| `food_habits_prey_predation` | Predator contributions to the consumption of focal prey, by year and NAFO division. |
+
+The diet indicators cover the priority predators (Atlantic cod, haddock,
+pollock, silver hake, redfish, American plaice) and focal prey (Atlantic
+herring, northern shrimp, green sea urchin, sea urchins). Redfish stomachs are
+recorded as REDFISH UNSEPARATED (*Sebastes* sp., code 23).
+
+```{r}
+data("food_habits_dominant_prey_timeseries", package = "marea")
+ea.print(food_habits_dominant_prey_timeseries)
+```
+
+Predators and prey are identified by species code (`pred_code`,
+`prey_code`). Look codes up in `food_habits_species`:
+
+```{r}
+data("food_habits_species", package = "marea")
+food_habits_species |>
+  filter(grepl("COD|HADDOCK|HERRING", common_name))
+```
+
+# Diet indicators over time
+
+Each indicator dataset holds many series, one per predator and prey (and
+stratum or NAFO division). Select one series with `ea.subset()`, then plot
+it like any other `marea` time series. The value columns are
+`mean_diet_weight_value` (g per predator), `mean_diet_prop_value` (share of
+the stomach contents, by weight) and `mean_occurrence_prop_value` (share of
+predators that ate the prey); pick one with `value_col`.
+
+Share of Atlantic herring (60) in the diet of Atlantic cod (10):
+
+```{r, fig.alt = "Line chart of the share of Atlantic herring in the diet of Atlantic cod by year, with its long-term mean and plus or minus one standard deviation."}
+cod_herring <- food_habits_dominant_prey_timeseries |>
+  ea.subset("pred_code", 10) |>
+  ea.subset("prey_code", 60)
+
+plot(cod_herring, value_col = "mean_diet_prop_value", style = "indicator")
+```
+
+`ea.summary()` describes the series:
+
+```{r}
+ea.summary(cod_herring)
+```
+
+The dominant prey datasets only keep the top five prey of each year, so a
+prey is missing in years where it was not among them (or not eaten). Years
+without a row are gaps, not zeros.
+
+# Sampling effort
+
+Check how many stomachs support an indicator before interpreting it.
+`food_habits_sampling` counts the stomachs, empty stomachs and stomachs with
+usable prey (after removing parasites, digested remains and non-food items)
+by year and predator:
+
+```{r, fig.alt = "Line chart of the number of cod stomachs sampled per year since 1995."}
+data("food_habits_sampling", package = "marea")
+cod_sampling <- ea.subset(food_habits_sampling, "pred_code", 10)
+plot(cod_sampling, value_col = "n_stomachs_value", style = "plain")
+```
+
+The proportion of empty stomachs is an indicator in itself:
+
+```{r, fig.alt = "Line chart of the proportion of empty cod stomachs per year, with its long-term mean and plus or minus one standard deviation."}
+plot(cod_sampling, value_col = "prop_empty_value", style = "indicator")
+```
+
+Across the priority predators:
+
+```{r}
+food_habits_sampling@data |>
+  filter(pred_code %in% c(10, 11, 14, 16, 40)) |>
+  group_by(pred_common) |>
+  summarise(
+    years = paste(min(year), max(year), sep = "-"),
+    n_stomachs = sum(n_stomachs_value),
+    prop_empty = round(sum(n_empty_value) / sum(n_stomachs_value), 2),
+    n_with_usable_prey = sum(n_with_usable_prey_value)
+  ) |>
+  knitr::kable()
+```
+
+# Diet composition
+
+`plot(style = "diet_composition")` shows several prey at once, as stacked
+bars by year: the eight main prey, the rest grouped as "Other", and one panel
+per predator. Dominant prey of cod and haddock:
+
+```{r, fig.height = 7, fig.alt = "Stacked bar charts of the dominant prey of Atlantic cod and haddock by year, one panel per predator."}
+food_habits_dominant_prey_timeseries |>
+  ea.subset("pred_code", c(10, 11)) |>
+  plot(style = "diet_composition", value_col = "mean_diet_prop_value")
+```
+
+The style needs one bar per year, so select a single stratum or NAFO
+division first when the dataset has them, e.g. the mean diet of cod in
+stratum 480:
+
+```{r, fig.height = 4, fig.alt = "Stacked bar chart of the mean diet of Atlantic cod by year in survey stratum 480."}
+data("food_habits_mean_diet_stratified", package = "marea")
+food_habits_mean_diet_stratified |>
+  ea.subset("pred_code", 10) |>
+  ea.subset("strat", "480") |>
+  plot(style = "diet_composition", value_col = "mean_diet_prop_value")
+```
+
+Other summaries are drawn with `ggplot2` from the `data` slot. Mean diet of
+cod in recent years, the ten main prey:
+
+```{r, fig.alt = "Horizontal bar chart of the ten prey with the largest mean weight per cod, 2015 to 2024."}
+cod_strata <- food_habits_mean_diet_stratified |>
+  ea.subset("pred_code", 10) |>
+  ea.subset("year", 2015:2024)
+
+cod_strata@data |>
+  group_by(prey_common) |>
+  summarise(mean_diet_weight = mean(mean_diet_weight_value)) |>
+  slice_max(mean_diet_weight, n = 10) |>
+  ggplot(aes(x = reorder(prey_common, mean_diet_weight), y = mean_diet_weight)) +
+  geom_col(fill = "#2C6E91") +
+  coord_flip() +
+  labs(x = NULL, y = "Mean prey weight per cod (g), averaged across years and strata") +
+  theme_minimal()
+```
+
+# Who eats the focal prey?
+
+`food_habits_prey_predation` gives each priority predator's share of the
+focal prey weight found in the sampled stomachs. Two limits apply when
+reading it:
+
+- **Only the six priority predators are included.** Shares are among them: a
+  share of 1 for haddock means that no other priority predator sampled there
+  had the prey in its stomachs, not that only haddock eats it. Other species,
+  such as white hake or Atlantic wolffish, also eat the focal prey; across all
+  years, the priority predators hold about half of the herring, shrimp and
+  sea urchin weight found in stomachs, and four fifths of the green sea urchin
+  weight (see below).
+- **Shares describe the stomachs sampled, not consumption in the ecosystem.**
+  They depend on how many stomachs of each predator were sampled, and are not
+  corrected for predator abundance or consumption rates.
+
+With `style = "diet_composition"`, bars are split by predator, one panel per
+prey (here in NAFO division 4X):
+
+```{r, fig.height = 8, fig.alt = "Stacked bar charts of each predator share of the consumption of the four focal prey by year in NAFO division 4X, one panel per prey."}
+data("food_habits_prey_predation", package = "marea")
+food_habits_prey_predation |>
+  ea.subset("nafo_zone", "4X") |>
+  plot(style = "diet_composition", value_col = "predator_weight_prop_value")
+```
+
+All years and divisions together:
+
+```{r, fig.alt = "Horizontal bar charts of the prey weight found in each predator stomachs for the four focal prey, all years."}
+
+food_habits_prey_predation@data |>
+  group_by(prey_common, pred_common) |>
+  summarise(prey_weight = sum(prey_weight_total_value), .groups = "drop") |>
+  ggplot(aes(x = reorder(pred_common, prey_weight), y = prey_weight)) +
+  geom_col(fill = "#3F8A5F") +
+  coord_flip() +
+  facet_wrap(~prey_common, scales = "free_x") +
+  labs(x = NULL, y = "Prey weight found in stomachs (g), all years") +
+  theme_minimal()
+```
+
+The same calculation on all predators, from `food_habits_stomach` without
+selecting predators, shows how much of each focal prey the priority predators
+account for in the sampled stomachs:
+
+```{r}
+data("food_habits_stomach", package = "marea")
+priority_predators <- c(10, 11, 16, 14, 23, 40)
+
+food_habits_stomach |>
+  ea.subset("prey_code", c(60, 2211, 6411, 6400)) |>
+  estimate_predator_contribution(group_vars = "prey_code") |>
+  group_by(prey_common) |>
+  summarise(
+    predator_species = n(),
+    priority_share = round(sum(predator_weight_prop[pred_code %in% priority_predators]), 2),
+    largest_other = pred_common[!pred_code %in% priority_predators][
+      which.max(prey_weight_total[!pred_code %in% priority_predators])
+    ]
+  ) |>
+  knitr::kable()
+```
+
+# Computing other indicators
+
+The indicator datasets are computed from `food_habits_stomach` with
+`estimate_mean_diet()` and `estimate_predator_contribution()`. Use them for
+other predators, prey, groupings or settings; they return `ea_data` objects
+that work with the same tools. For example, the mean diet of white hake (12),
+which is not a priority predator, by year:
+
+```{r}
+white_hake <- ea.subset(food_habits_stomach, "pred_code", 12)
+
+white_hake_diet <- estimate_mean_diet(white_hake, group_vars = c("year", "pred_code"), top_n = 3)
+white_hake_diet@data |>
+  filter(year >= 2020) |>
+  select(year, prey_common, mean_diet_prop_value, n_predators) |>
+  mutate(mean_diet_prop_value = round(mean_diet_prop_value, 2)) |>
+  knitr::kable()
+```
+
+`estimate_mean_diet()` computes prey weights and proportions per stomach,
+averages them within predator length classes and survey strata, then
+combines them, weighted by the number of predators sampled. With these
+default weights, the result is the plain mean over the predators counted;
+length classes and strata only change it when other weights are supplied
+(`length_weights`, `strata_weights`), such as survey abundance by length
+class or stratum area. The `marea` datasets use the default weights, so they
+are sample means, not survey-weighted estimates. Parasites, digested remains and non-food
+items are excluded, and by default only predators with usable prey count in
+the denominators. See `?estimate_mean_diet` for the options: keeping strata
+or length classes separate, counting empty stomachs, custom weights.
+
+Weights are given as a table with a `weight` column and the columns they
+vary with: `strat` for strata, `length_bin` (e.g. `"[30,35)"`) for length
+classes, and any grouping column. Every stratum or length class in the data
+needs a weight. For example, with every stratum counting the same instead of
+by its number of predators, the share of herring in the diet of cod in NAFO
+division 4X:
+
+```{r}
+cod_4x <- food_habits_stomach |>
+  ea.subset("pred_code", 10) |>
+  ea.subset("nafo_zone", "4X") |>
+  ea.subset("year", 2010:2017)
+
+equal_strata <- data.frame(
+  strat = sort(unique(na.omit(cod_4x@data$strat))),
+  weight = 1
+)
+
+sample_weights <- estimate_mean_diet(cod_4x, group_vars = c("year", "pred_code"))
+stratum_weights <- estimate_mean_diet(
+  cod_4x,
+  group_vars = c("year", "pred_code"),
+  strata_weights = equal_strata
+)
+
+left_join(
+  sample_weights@data |>
+    filter(prey_code == 60) |>
+    select(year, by_predators = mean_diet_prop_value),
+  stratum_weights@data |>
+    filter(prey_code == 60) |>
+    select(year, by_stratum = mean_diet_prop_value),
+  by = "year"
+) |>
+  mutate(across(c(by_predators, by_stratum), \(x) round(x, 3))) |>
+  knitr::kable()
+```
+
+Diet by predator length, cod since 2010 (estimates pooled across years are
+returned as a tibble, as `ea_data` objects need a year):
+
+```{r, fig.height = 6, fig.alt = "Bubble chart of the main prey of cod by predator length class, bubble size showing mean weight and colour the diet proportion."}
+cod_by_length <- food_habits_stomach |>
+  ea.subset("pred_code", 10) |>
+  ea.subset("year", 2010:2024) |>
+  estimate_mean_diet(
+    group_vars = "pred_code",
+    length_breaks = seq(0, 150, by = 10),
+    retain_length_bins = TRUE
+  )
+
+top_prey <- cod_by_length |>
+  group_by(prey_common) |>
+  summarise(w = sum(mean_diet_weight)) |>
+  slice_max(w, n = 8) |>
+  pull(prey_common)
+
+cod_by_length |>
+  filter(prey_common %in% top_prey, mean_diet_weight > 0) |>
+  droplevels() |>
+  ggplot(aes(x = prey_common, y = length_bin, size = mean_diet_weight, colour = mean_diet_prop)) +
+  geom_point() +
+  scale_colour_viridis_c(limits = c(0, 1)) +
+  labs(x = NULL, y = "Cod length (cm)", size = "Mean weight (g)", colour = "Diet proportion") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+Diet by survey stratum works the same way, with `retain_strata = TRUE`. Cod
+since 2010 in NAFO division 4X, the eight main prey:
+
+```{r, fig.height = 7, fig.alt = "Bubble chart of the main prey of cod by survey stratum in NAFO division 4X since 2010, bubble size showing mean weight and colour the diet proportion."}
+cod_by_strata <- food_habits_stomach |>
+  ea.subset("pred_code", 10) |>
+  ea.subset("year", 2010:2024) |>
+  ea.subset("nafo_zone", "4X") |>
+  estimate_mean_diet(group_vars = "pred_code", retain_strata = TRUE)
+
+top_prey <- cod_by_strata |>
+  group_by(prey_common) |>
+  summarise(w = sum(mean_diet_weight)) |>
+  slice_max(w, n = 8) |>
+  pull(prey_common)
+
+cod_by_strata |>
+  filter(prey_common %in% top_prey, mean_diet_weight > 0) |>
+  mutate(strat = factor(strat, levels = sort(unique(strat)))) |>
+  ggplot(aes(x = prey_common, y = strat, size = mean_diet_weight, colour = mean_diet_prop)) +
+  geom_point() +
+  scale_colour_viridis_c(limits = c(0, 1)) +
+  labs(x = NULL, y = "Survey stratum", size = "Mean weight (g)", colour = "Diet proportion") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+# Updating the datasets
+
+The datasets are rebuilt from the DFO database extracts by
+`data-raw/food-habits/food-habits.R`; see the *How to: Update Datasets*
+vignette.
+
+# Reference
+
+Cook, A.M. and Bundy, A. (2010). The Food Habits Database: an update,
+determination of sampling adequacy and estimation of diet for key species.
+Canadian Technical Report of Fisheries and Aquatic Sciences 2884.

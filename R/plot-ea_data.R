@@ -27,6 +27,13 @@
 #'     shift detection, warm/cold period highlighting, and trend analysis.
 #'   * `"nao_enhanced"`: Enhanced NAO visualization with phase indicators,
 #'     regime periods, and standardized anomaly coloring.
+#'   * `"diet_composition"`: Stacked bars of diet composition by year, for the
+#'     food habits indicators (e.g. [food_habits_dominant_prey_timeseries],
+#'     [food_habits_prey_predation], or the output of [estimate_mean_diet()]).
+#'     Bars are split by prey (or by predator for predator contributions), the
+#'     eight largest shown and the rest grouped as "Other", with one panel per
+#'     predator (or prey). Subset strata or NAFO divisions to a single value
+#'     with [ea.subset()] first.
 #'     
 #' @param x An `ea_data` object.
 #' @param y Ignored. Included for consistency with the generic `plot` method.
@@ -96,7 +103,7 @@ setMethod("plot", signature(x = "ea_data", y = "missing"),
                    
                    style = c("default", "ribbon", "plain", "biomass", "anomaly",
                              "histogram", "indicator", "indicator_ref", "diversity", 
-                             "temperature_regime", "nao_enhanced"),
+                             "temperature_regime", "nao_enhanced", "diet_composition"),
                    reference_period = c(1991, 2020),
                    sd_threshold = 1, 
                    highlight_recent = TRUE,
@@ -458,6 +465,13 @@ setMethod("plot", signature(x = "ea_data", y = "missing"),
                 
                 labs$subtitle <- paste0(labs$subtitle, " | Phases: |NAO| > 1 = Strong, 0 < |NAO| < 1 = Moderate")
                 p
+              },
+
+              # Food habits indicators; see fh_plot_diet_composition() in R/food-habits.R
+              diet_composition = {
+                comp <- fh_plot_diet_composition(df, value_col = value_col %||% names(x@data)[grep("_value$", names(x@data))[1]], ...)
+                labs[c("y", "fill")] <- comp$labs
+                comp$plot
               }
             )
             

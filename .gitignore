@@ -10,8 +10,9 @@ lib/
 inst/doc
 .Rhistory
 docs
-data-raw/food-habits/food_habits_*
 data-raw/food-habits/GROUNDFISH*
+# Food habits datasets: not published until DFO approves (built locally by
+# data-raw/food-habits/food-habits.R)
 data/food_habits*
 .DS_Store
 /doc/
