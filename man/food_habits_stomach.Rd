@@ -58,8 +58,11 @@ The records come from several sampling programs, given in \code{datasource}:
 \code{"GS"}, the ecosystem (RV) survey, which has survey strata and covers NAFO
 Divisions 4VWX and 5YZ, and other programs (\code{"SS"}, \code{"SCS"}, \code{"ILS"},
 \code{"GPS"}, \code{"LPM"}, \code{"HS"}), mostly without strata and partly outside these
-divisions. The diet indicator datasets use the RV survey only: subset
-\code{datasource} to \code{"GS"} to compute comparable indicators.
+divisions. The indicator datasets use all programs, as in the first
+contract: the mean diet keeps only the stomachs with a survey stratum
+(mostly the RV survey), while the sampling counts and predator
+contributions use all stomachs. Subset \code{datasource} to \code{"GS"} to compute
+indicators from the RV survey only.
 
 Prey records without a weight (\code{pwt_value} is \code{NA}) are left out by the
 estimators. Most prey records of the sentinel survey (\code{"SS"}) have no

@@ -6,7 +6,7 @@
 \usage{
 estimate_predator_contribution(
   x,
-  group_vars = c("year", "nafo_division", "prey_code"),
+  group_vars = c("year", "nafo_zone", "prey_code"),
   top_n_predators = NULL,
   min_predator_contribution = NULL,
   excluded_prey_codes = fh_excluded_prey_codes(),
@@ -17,7 +17,9 @@ estimate_predator_contribution(
 \item{x}{Stomach contents: \link{food_habits_stomach}, or a subset of it made
 with \code{\link[=ea.subset]{ea.subset()}}, usually restricted to the prey of interest.}
 
-\item{group_vars}{Columns that define each group, e.g. \code{c("year", "nafo_division", "prey_code")}. The predator is always added.}
+\item{group_vars}{Columns that define each group, e.g. \code{c("year", "nafo_zone", "prey_code")}. The predator is always added. \code{nafo_zone}
+holds the NAFO area as recorded (a division or a subdivision); use
+\code{nafo_division} to group subdivisions into their division.}
 
 \item{top_n_predators}{Optional; keep the \code{top_n_predators} predators of
 each group.}
@@ -70,7 +72,7 @@ contrib
 # by NAFO division
 estimate_predator_contribution(
   herring,
-  group_vars = c("year", "nafo_division", "prey_code"),
+  group_vars = c("year", "nafo_zone", "prey_code"),
   min_predator_contribution = 0.25
 )
 }

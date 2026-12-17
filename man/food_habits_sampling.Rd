@@ -24,7 +24,7 @@ An \code{ea_data} object with:
 \describe{
 \item{data_type}{"Food habits sampling effort"}
 \item{region, source_citation}{As in \link{food_habits_stomach}}
-\item{location_descriptor}{"Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"}
+\item{location_descriptor}{As in \link{food_habits_stomach}}
 \item{units}{"count or proportion"}
 }
 }
@@ -37,12 +37,14 @@ Generated from \link{food_habits_stomach} by \code{data-raw/food-habits/food-hab
 food_habits_sampling
 }
 \description{
-Number of stomachs sampled during the ecosystem (RV) survey by year and
-predator, with the number and proportion of empty stomachs. Use it to judge
-how much sampling supports the diet indicators of a year and predator:
-diet estimates rest on the stomachs with usable prey. Sampling is uneven:
-some years have few stomachs (e.g. 2003, 2018, 2021), only some of the
-priority predators (1995 to 1997), or none (1998, 2004, 2022).
+Number of stomachs sampled by year and predator, all sampling programs
+(see \link{food_habits_stomach}), with the number and proportion of empty
+stomachs. Use it to judge how much sampling supports the diet indicators
+of a year and predator: diet estimates rest on the stomachs with usable
+prey. Before 2007, many stomachs have prey records without a weight
+(\code{n_unweighed}, mostly from the sentinel survey), which the estimates
+cannot use, and some years have few stomachs with usable prey (e.g. 1995,
+2004).
 }
 \author{
 inSileco

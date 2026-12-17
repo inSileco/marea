@@ -27,7 +27,7 @@ An \code{ea_data} object with:
 \item{units}{"g or proportion"}
 \item{denominator_mode}{"usable_predators"}
 \item{region, source_citation}{As in \link{food_habits_stomach}}
-\item{location_descriptor}{"Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"}
+\item{location_descriptor}{As in \link{food_habits_stomach}}
 }
 }
 }
@@ -41,9 +41,9 @@ food_habits_mean_diet_stratified
 \description{
 Mean diet of the priority predators (Atlantic cod, haddock, pollock, silver
 hake, redfish, American plaice) by year and survey stratum, estimated with
-\code{\link[=estimate_mean_diet]{estimate_mean_diet()}} from the ecosystem (RV) survey records of
-\link{food_habits_stomach} (\code{datasource} \code{"GS"}) with 5 cm predator length
-classes, default prey exclusions and \code{denominator_mode = "usable_predators"}. Check \link{food_habits_sampling} for the number of
+\code{\link[=estimate_mean_diet]{estimate_mean_diet()}} from \link{food_habits_stomach} with 5 cm predator length
+classes, default prey exclusions and \code{denominator_mode = "usable_predators"}. Only stomachs with a survey stratum are used, mostly
+from the ecosystem (RV) survey. Check \link{food_habits_sampling} for the number of
 stomachs behind each year and predator: it is small for some years.
 }
 \details{

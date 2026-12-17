@@ -328,12 +328,11 @@ test_that("the estimators reproduce the food habits datasets shipped in marea", 
     package = "marea",
     envir = env
   )
-  # Settings of data-raw/food-habits/food-habits.R: RV survey, priority predators
-  rv <- ea.subset(env$food_habits_stomach, "datasource", "GS")
-  rv@meta$location_descriptor <- env$food_habits_mean_diet_stratified[["location_descriptor"]]
-  priority <- ea.subset(rv, "pred_code", c(10, 11, 16, 14, 23, 40))
+  # Settings of data-raw/food-habits/food-habits.R: all programs, priority predators
+  stomach <- env$food_habits_stomach
+  priority <- ea.subset(stomach, "pred_code", c(10, 11, 16, 14, 23, 40))
 
-  sampling <- fh_sampling(rv@data)
+  sampling <- fh_sampling(stomach@data)
   shipped <- env$food_habits_sampling@data
   names(shipped) <- sub("_value$", "", names(shipped))
   expect_equal(shipped[names(sampling)], sampling, ignore_attr = TRUE)

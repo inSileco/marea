@@ -7,9 +7,9 @@
 \format{
 An \code{ea_data} object with:
 \describe{
-\item{data}{A tibble with one row per predator within each year, NAFO division and prey, and columns:
+\item{data}{A tibble with one row per predator within each year, NAFO area and prey, and columns:
 \describe{
-\item{year, nafo_division}{Year and NAFO division}
+\item{year, nafo_zone}{Year and NAFO area as recorded (a division or subdivision)}
 \item{prey_code, prey_common}{Prey code and name}
 \item{pred_code, pred_common}{Predator code and name}
 \item{prey_weight_total_value}{Weight of the prey found in the predator's stomachs (g)}
@@ -24,7 +24,7 @@ An \code{ea_data} object with:
 \item{species}{The predators}
 \item{units}{"g or proportion"}
 \item{region, source_citation}{As in \link{food_habits_stomach}}
-\item{location_descriptor}{"Ecosystem (RV) survey, NAFO Divisions 4VWX and 5YZ"}
+\item{location_descriptor}{As in \link{food_habits_stomach}}
 }
 }
 }
@@ -38,9 +38,10 @@ food_habits_prey_predation
 \description{
 Each priority predator's share of the focal prey weight found in the
 sampled stomachs (Atlantic herring, northern shrimp \emph{Pandalus borealis},
-green sea urchin, sea urchins), by year and NAFO division, estimated with
-\code{\link[=estimate_predator_contribution]{estimate_predator_contribution()}} from the ecosystem (RV) survey records
-of \link{food_habits_stomach} (\code{datasource} \code{"GS"}).
+green sea urchin, sea urchins), by year and NAFO area, estimated with
+\code{\link[=estimate_predator_contribution]{estimate_predator_contribution()}} from \link{food_habits_stomach}, all
+sampling programs. NAFO areas are as recorded in \code{nafo_zone}: divisions
+and some subdivisions (e.g. 4VN and 4VS as well as 4V).
 }
 \details{
 Read the shares with two limits in mind:

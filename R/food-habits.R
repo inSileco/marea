@@ -205,7 +205,9 @@ estimate_mean_diet <- function(
 #' @param x Stomach contents: [food_habits_stomach], or a subset of it made
 #'   with [ea.subset()], usually restricted to the prey of interest.
 #' @param group_vars Columns that define each group, e.g. `c("year",
-#'   "nafo_division", "prey_code")`. The predator is always added.
+#'   "nafo_zone", "prey_code")`. The predator is always added. `nafo_zone`
+#'   holds the NAFO area as recorded (a division or a subdivision); use
+#'   `nafo_division` to group subdivisions into their division.
 #' @param top_n_predators Optional; keep the `top_n_predators` predators of
 #'   each group.
 #' @param min_predator_contribution Optional; keep predators whose share of
@@ -234,12 +236,12 @@ estimate_mean_diet <- function(
 #' # by NAFO division
 #' estimate_predator_contribution(
 #'   herring,
-#'   group_vars = c("year", "nafo_division", "prey_code"),
+#'   group_vars = c("year", "nafo_zone", "prey_code"),
 #'   min_predator_contribution = 0.25
 #' )
 estimate_predator_contribution <- function(
     x,
-    group_vars = c("year", "nafo_division", "prey_code"),
+    group_vars = c("year", "nafo_zone", "prey_code"),
     top_n_predators = NULL,
     min_predator_contribution = NULL,
     excluded_prey_codes = fh_excluded_prey_codes(),
@@ -605,7 +607,7 @@ fh_join_weights <- function(tbl, weights, keys, arg) {
 # predator's rank.
 fh_prey_pressure <- function(
     data,
-    group_vars = c("year", "nafo_division", "prey_code"),
+    group_vars = c("year", "nafo_zone", "prey_code"),
     weight_var = "pwt",
     prey_var = "prey_code",
     predator_var = "pred_code",

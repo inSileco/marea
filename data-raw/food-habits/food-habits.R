@@ -78,7 +78,10 @@ prey_groups <- NULL
 # Add/remove fields based on desired output granularity.
 mean_diet_group_vars <- c("year", "strat", "pred_code")
 dominant_prey_group_vars <- c("year", "pred_code")
-prey_predation_group_vars <- c("year", "nafo_division", "prey_code")
+# NAFO areas are grouped as recorded in nafo_zone, which mixes divisions and
+# subdivisions (e.g. 4VN, 4VS, 4XP, 5ZE), as in the first contract. To group
+# by division instead, use "nafo_division" (pending DFO's decision).
+prey_predation_group_vars <- c("year", "nafo_zone", "prey_code")
 sampling_group_vars <- c("year", "pred_code")
 
 # Predator length classes (cm) used by the mean diet estimates.
@@ -102,11 +105,14 @@ dominant_prey_min_occurrence <- NULL
 prey_predation_top_n_predators <- NULL
 prey_predation_min_contribution <- NULL
 
-# Data source of the indicators: the stomach table mixes several sampling
-# programs (datasource GS: ecosystem (RV) survey; SS, SCS, ILS, GPS, LPM, HS:
-# other programs, mostly without survey strata). The indicators use the RV
-# survey only, so that all of them describe the same stomachs.
-indicator_datasources <- "GS"
+# Data sources of the indicators: the stomach table mixes several sampling
+# programs (datasource GS: ecosystem (RV) survey, with survey strata; SS, SCS,
+# ILS, GPS, LPM, HS: other programs, mostly without strata). NULL keeps all
+# programs, as in the first contract. Note that the mean diet still uses only
+# stomachs with a survey stratum, while sampling and predator contributions
+# use all of them. Set to "GS" to build every indicator from the RV survey
+# only (pending DFO's decision).
+indicator_datasources <- NULL
 
 # Metadata shared by the ea_data objects.
 food_habits_region <- "Maritimes"
@@ -136,13 +142,18 @@ food_habits_stomach <- ea_data(
   source_citation = food_habits_citation
 )
 
-# Stomachs used by the indicators: RV survey only.
-food_habits_rv <- ea.subset(food_habits_stomach, "datasource", indicator_datasources)
-food_habits_rv@meta$location_descriptor <- indicator_location
+# Stomachs used by the indicators (see indicator_datasources).
+if (is.null(indicator_datasources)) {
+  food_habits_input <- food_habits_stomach
+  indicator_location <- food_habits_location
+} else {
+  food_habits_input <- ea.subset(food_habits_stomach, "datasource", indicator_datasources)
+  food_habits_input@meta$location_descriptor <- indicator_location
+}
 
 # Sampling effort, all predators.
 food_habits_sampling <- ea_data(
-  data = fh_sampling(food_habits_rv@data, group_vars = sampling_group_vars),
+  data = fh_sampling(food_habits_input@data, group_vars = sampling_group_vars),
   value_col = c("n_stomachs", "n_empty", "prop_empty", "n_with_usable_prey", "n_unweighed"),
   data_type = "Food habits sampling effort",
   region = food_habits_region,
@@ -152,9 +163,9 @@ food_habits_sampling <- ea_data(
 )
 
 # Single processed table for the diet products:
-# - RV survey stomachs of the priority predators only
+# - stomachs of the priority predators only
 # - optional prey/predator grouping
-food_habits_processed <- ea.subset(food_habits_rv, "pred_code", priority_predator_codes)
+food_habits_processed <- ea.subset(food_habits_input, "pred_code", priority_predator_codes)
 food_habits_processed@data <- food_habits_processed@data |>
   fh_group_codes(prey_groups, code_var = "prey_code", label_var = "prey_common") |>
   fh_group_codes(predator_groups, code_var = "pred_code", label_var = "pred_common")
